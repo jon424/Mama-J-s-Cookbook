@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { Fraunces, Source_Sans_3 } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   description: "A private family recipe book. Everyone can read. The cook who wrote a recipe decides who else may change it.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
 
   return (
