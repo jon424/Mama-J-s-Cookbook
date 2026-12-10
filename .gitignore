@@ -22,7 +22,6 @@
 
 # misc
 .DS_Store
-*.pem
 
 # debug
 npm-debug.log*
@@ -30,8 +29,17 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# secrets: real credentials stay on this computer
 .env*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# local database, uploaded photos, and saved emails
+/data
+/playwright-report
+/test-results
 
 # vercel
 .vercel

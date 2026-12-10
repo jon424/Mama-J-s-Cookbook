@@ -1,69 +1,77 @@
-import Image from "next/image";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Mark } from "@/components/mark";
+import { Page } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { getCurrentUser } from "@/lib/auth";
 
-export default function Home() {
+const points = [
+  {
+    title: "One cookbook per family",
+    body: "A private recipe collection just for your family. Everyone can browse, cook, and enjoy the recipes.",
+  },
+  {
+    title: "The cook keeps the pen",
+    body: "Only the person who wrote a recipe can change it — unless they invite someone else to edit.",
+  },
+  {
+    title: "Notes stay with the dish",
+    body: "Comments, loves, and profile photos live next to the recipes, not in a group text.",
+  },
+];
+
+export default async function HomePage() {
+  const user = await getCurrentUser();
+  if (user) redirect("/recipes");
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <Page className="max-w-6xl">
+      <section className="grid items-center gap-10 py-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-12">
+        <div>
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+            <Mark className="size-5" />
+            Mama J's Cookbook
           </p>
+          <h1 className="max-w-xl font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">
+            The recipes everyone asks for. Finally in one place.
+          </h1>
+          <p className="mt-5 max-w-lg text-lg leading-8 text-muted-foreground">
+            Mama J's Cookbook is the book your family actually cooks from. Everyone can read it. The person who wrote a recipe
+            decides who else is allowed to change it.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button size="lg" asChild>
+              <Link href="/register">Join the family</Link>
+            </Button>
+            <Button size="lg" variant="outline" asChild>
+              <Link href="/login">Sign in</Link>
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <article className="rounded-[1.6rem] border border-border bg-card p-6 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">From the book</p>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-primary">meat/poultry</p>
+          <h2 className="mt-2 font-serif text-4xl">Sunday gravy</h2>
+          <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <dt className="text-muted-foreground">Serves</dt>
+              <dd className="font-semibold">8</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Cooking time</dt>
+              <dd className="font-semibold">about 3 hours</dd>
+            </div>
+          </dl>
+        </article>
+      </section>
+      <section className="grid gap-4 pb-8 md:grid-cols-3">
+        {points.map((point) => (
+          <div key={point.title} className="rounded-2xl border border-border bg-card/80 p-5">
+            <h2 className="font-serif text-2xl">{point.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{point.body}</p>
+          </div>
+        ))}
+      </section>
+    </Page>
   );
 }
