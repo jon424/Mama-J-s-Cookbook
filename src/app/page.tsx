@@ -30,13 +30,13 @@ export default async function HomePage() {
         <div>
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
             <Mark className="size-5" />
-            Mama J's Cookbook
+            Mama J&apos;s Cookbook
           </p>
           <h1 className="max-w-xl font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">
             The recipes everyone asks for. Finally in one place.
           </h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-muted-foreground">
-            Mama J's Cookbook is the book your family actually cooks from. Everyone can read it. The person who wrote a recipe
+            Mama J&apos;s Cookbook is the book your family actually cooks from. Everyone can read it. The person who wrote a recipe
             decides who else is allowed to change it.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

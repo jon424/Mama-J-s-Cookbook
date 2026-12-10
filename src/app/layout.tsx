@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader user={user} />
           <main className="flex-1">{children}</main>
           <footer className="no-print border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          An online version of Mom's cookbook. Just harder to spill sauce on.
+          An online version of Mom&apos;s cookbook. Just harder to spill sauce on.
           </footer>
         </div>
       </body>
