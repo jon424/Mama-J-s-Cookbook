@@ -216,22 +216,7 @@ export function RecipeForm({
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-end justify-between">
-          <h2 className="font-serif text-3xl">Ingredients</h2>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              setRows((current) => ({
-                ...current,
-                ingredients: [...current.ingredients, { key: crypto.randomUUID(), amount: "", unit: "", name: "", note: "" }],
-              }))
-            }
-          >
-            Add ingredient
-          </Button>
-        </div>
+        <h2 className="font-serif text-3xl">Ingredients</h2>
         <div className="space-y-3">
           {rows.ingredients.map((row, index) => (
             <div key={row.key} className="grid gap-2 rounded-2xl border border-border bg-card p-3 sm:grid-cols-[6.5rem_7.5rem_1fr_auto]">
@@ -288,6 +273,19 @@ export function RecipeForm({
             </div>
           ))}
         </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            setRows((current) => ({
+              ...current,
+              ingredients: [...current.ingredients, { key: crypto.randomUUID(), amount: "", unit: "", name: "", note: "" }],
+            }))
+          }
+        >
+          Add ingredient
+        </Button>
       </section>
 
       <section className="space-y-3">
