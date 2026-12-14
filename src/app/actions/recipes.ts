@@ -29,15 +29,16 @@ export async function createRecipeAction(_prev: ActionState, formData: FormData)
   if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
 
   let imageUrl: string | null = null;
+  const db = await getDb();
   try {
     const file = fileFromForm(formData, "image");
-    if (file) imageUrl = await saveImage(file);
-    const created = await createRecipe(await getDb(), user.id, parsed.data, imageUrl);
+    if (file) imageUrl = await saveImage(db, file);
+    const created = await createRecipe(db, user.id, parsed.data, imageUrl);
     revalidatePath("/recipes");
     redirect(`/recipes/${created.id}`);
   } catch (error) {
     unstable_rethrow(error);
-    if (imageUrl) await deleteImageFile(imageUrl);
+    if (imageUrl) await deleteImageFile(db, imageUrl);
     const failure = actionFailure(error);
     if (failure) return failure;
     throw error;
@@ -60,17 +61,17 @@ export async function updateRecipeAction(
   let imageUrl: string | undefined;
   try {
     const file = fileFromForm(formData, "image");
-    if (file) imageUrl = await saveImage(file);
+    if (file) imageUrl = await saveImage(db, file);
     await updateRecipe(db, user.id, recipeId, parsed.data, imageUrl);
     if (imageUrl && existing.imageUrl && existing.imageUrl !== imageUrl) {
-      await deleteImageFile(existing.imageUrl);
+      await deleteImageFile(db, existing.imageUrl);
     }
     revalidatePath("/recipes");
     revalidatePath(`/recipes/${recipeId}`);
     redirect(`/recipes/${recipeId}`);
   } catch (error) {
     unstable_rethrow(error);
-    if (imageUrl) await deleteImageFile(imageUrl);
+    if (imageUrl) await deleteImageFile(db, imageUrl);
     const failure = actionFailure(error);
     if (failure) return failure;
     throw error;
@@ -80,8 +81,9 @@ export async function updateRecipeAction(
 export async function deleteRecipeAction(recipeId: string): Promise<void> {
   const user = await requireMember();
   try {
-    const removed = await deleteRecipe(await getDb(), user.id, recipeId);
-    await deleteImageFile(removed.imageUrl);
+    const db = await getDb();
+    const removed = await deleteRecipe(db, user.id, recipeId);
+    await deleteImageFile(db, removed.imageUrl);
   } catch (error) {
     unstable_rethrow(error);
     const failure = actionFailure(error);

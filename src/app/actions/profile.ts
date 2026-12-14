@@ -22,11 +22,12 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
   }
 
   let imageUrl: string | undefined;
+  const db = await getDb();
   try {
     const file = fileFromForm(formData, "avatar");
-    if (file) imageUrl = await saveImage(file);
-    await updateProfile(await getDb(), user.id, parsed.data, imageUrl);
-    if (imageUrl && user.imageUrl) await deleteImageFile(user.imageUrl);
+    if (file) imageUrl = await saveImage(db, file);
+    await updateProfile(db, user.id, parsed.data, imageUrl);
+    if (imageUrl && user.imageUrl) await deleteImageFile(db, user.imageUrl);
     revalidatePath("/settings");
     revalidatePath(`/family/${user.id}`);
     revalidatePath("/family");
@@ -34,7 +35,7 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
     return {};
   } catch (error) {
     unstable_rethrow(error);
-    if (imageUrl) await deleteImageFile(imageUrl);
+    if (imageUrl) await deleteImageFile(db, imageUrl);
     const failure = actionFailure(error);
     if (failure) return failure;
     throw error;

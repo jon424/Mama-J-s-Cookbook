@@ -3,7 +3,13 @@ import path from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import type { PoolClient } from "pg";
 
-const MIGRATIONS = ["0001_init.sql", "0002_families.sql", "0003_password_resets.sql", "0004_recipe_details.sql"] as const;
+const MIGRATIONS = [
+  "0001_init.sql",
+  "0002_families.sql",
+  "0003_password_resets.sql",
+  "0004_recipe_details.sql",
+  "0005_images.sql",
+] as const;
 
 export type SqlRunner = {
   query: (sql: string, params?: readonly unknown[]) => Promise<{ rows: readonly unknown[] }>;

@@ -1,13 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { imageFilePath } from "@/lib/uploads";
-
-const TYPES: Record<string, string> = {
-  jpg: "image/jpeg",
-  png: "image/png",
-  gif: "image/gif",
-  webp: "image/webp",
-};
+import { readStoredImage } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -16,19 +9,13 @@ export async function GET(_request: Request, context: { params: Promise<{ key: s
   if (!user) return new Response("Sign in to see family photos.", { status: 401 });
 
   const { key } = await context.params;
-  const filePath = imageFilePath(`/media/${key}`);
-  if (!filePath) return new Response("Not found.", { status: 404 });
+  const image = await readStoredImage(await getDb(), key);
+  if (!image) return new Response("Not found.", { status: 404 });
 
-  try {
-    const bytes = await readFile(filePath);
-    const extension = key.split(".").pop() ?? "";
-    return new Response(bytes, {
-      headers: {
-        "Content-Type": TYPES[extension] ?? "application/octet-stream",
-        "Cache-Control": "private, max-age=86400",
-      },
-    });
-  } catch {
-    return new Response("Not found.", { status: 404 });
-  }
+  return new Response(Buffer.from(image.bytes), {
+    headers: {
+      "Content-Type": image.contentType,
+      "Cache-Control": "private, max-age=86400",
+    },
+  });
 }

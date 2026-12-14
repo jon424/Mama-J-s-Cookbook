@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   pgTable,
@@ -11,6 +12,18 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array | Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+  toDriver(value) {
+    return Buffer.from(value);
+  },
+  fromDriver(value) {
+    return value instanceof Uint8Array ? value : new Uint8Array(value);
+  },
+});
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
@@ -230,6 +243,23 @@ export const comments = pgTable(
   (table) => [
     index("comments_recipe_id_idx").on(table.recipeId, table.createdAt),
     check("comments_body_length", sql`char_length(btrim(${table.body})) between 1 and 2000`),
+  ],
+);
+
+export const images = pgTable(
+  "images",
+  {
+    id: uuid("id").primaryKey(),
+    contentType: text("content_type").notNull(),
+    bytes: bytea("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "images_content_type",
+      sql`${table.contentType} in ('image/jpeg', 'image/png', 'image/gif', 'image/webp')`,
+    ),
+    check("images_bytes_size", sql`octet_length(${table.bytes}) between 1 and 4194304`),
   ],
 );
 
