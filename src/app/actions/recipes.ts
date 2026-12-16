@@ -14,7 +14,8 @@ import {
   updateRecipe,
 } from "@/lib/recipes";
 import { deleteImageFile, fileFromForm, saveImage } from "@/lib/uploads";
-import { parseRecipeForm } from "@/lib/validators";
+import { parseRecipeForm, recipeValuesFromForm } from "@/lib/validators";
+import type { RecipeFormValues } from "@/lib/recipe-form";
 import { z } from "zod";
 
 async function requireMember() {
@@ -23,10 +24,13 @@ async function requireMember() {
   return user;
 }
 
-export async function createRecipeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+type RecipeActionState = ActionState & { values?: RecipeFormValues };
+
+export async function createRecipeAction(_prev: ActionState, formData: FormData): Promise<RecipeActionState> {
   const user = await requireMember();
+  const values = recipeValuesFromForm(formData);
   const parsed = parseRecipeForm(formData);
-  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors, values };
 
   let imageUrl: string | null = null;
   const db = await getDb();
@@ -40,7 +44,7 @@ export async function createRecipeAction(_prev: ActionState, formData: FormData)
     unstable_rethrow(error);
     if (imageUrl) await deleteImageFile(db, imageUrl);
     const failure = actionFailure(error);
-    if (failure) return failure;
+    if (failure) return { ...failure, values };
     throw error;
   }
 }
@@ -49,14 +53,15 @@ export async function updateRecipeAction(
   recipeId: string,
   _prev: ActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<RecipeActionState> {
   const user = await requireMember();
+  const values = recipeValuesFromForm(formData);
   const parsed = parseRecipeForm(formData);
-  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors, values };
 
   const db = await getDb();
   const existing = await getRecipe(db, recipeId, user.familyId);
-  if (!existing) return { error: "We couldn't find that recipe." };
+  if (!existing) return { error: "We couldn't find that recipe.", values };
 
   let imageUrl: string | undefined;
   try {
@@ -73,7 +78,7 @@ export async function updateRecipeAction(
     unstable_rethrow(error);
     if (imageUrl) await deleteImageFile(db, imageUrl);
     const failure = actionFailure(error);
-    if (failure) return failure;
+    if (failure) return { ...failure, values };
     throw error;
   }
 }

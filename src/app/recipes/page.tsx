@@ -9,26 +9,43 @@ import { getDb } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { formatWhen } from "@/lib/format";
 import { listCategories } from "@/lib/categories";
-import { listRecipes } from "@/lib/recipes";
+import { countRecipes, listRecipes } from "@/lib/recipes";
 import { listRecentComments } from "@/lib/social";
 
 export const metadata: Metadata = { title: "Recipes" };
 
+const PAGE_SIZE = 12;
+
+function recipeListHref(query: string, category: string, page: number): string {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (category) params.set("category", category);
+  if (page > 1) params.set("page", String(page));
+  const search = params.toString();
+  return search ? `/recipes?${search}` : "/recipes";
+}
+
 export default async function RecipesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; page?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const category = params.category?.trim() ?? "";
+  const requestedPage = Number(params.page);
+  const requested = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const db = await getDb();
-  const [recipes, chatter, categories] = await Promise.all([
-    listRecipes(db, { familyId: user.familyId, search: query, category }),
+  const filter = { familyId: user.familyId, search: query, category };
+  const [total, chatter, categories] = await Promise.all([
+    countRecipes(db, filter),
     listRecentComments(db, user.familyId, 6),
     listCategories(db, user.familyId),
   ]);
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(requested, pageCount);
+  const recipes = await listRecipes(db, { ...filter, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
 
   return (
     <Page>
@@ -91,6 +108,27 @@ export default async function RecipesPage({
               ))}
             </div>
           )}
+          {pageCount > 1 ? (
+            <nav className="mt-6 flex items-center justify-between gap-3" aria-label="Recipe pages">
+              {page > 1 ? (
+                <Link href={recipeListHref(query, category, page - 1)} className="text-sm font-semibold text-primary">
+                  Previous
+                </Link>
+              ) : (
+                <span className="text-sm text-muted-foreground">Previous</span>
+              )}
+              <span className="text-sm text-muted-foreground">
+                Page {page} of {pageCount}
+              </span>
+              {page < pageCount ? (
+                <Link href={recipeListHref(query, category, page + 1)} className="text-sm font-semibold text-primary">
+                  Next
+                </Link>
+              ) : (
+                <span className="text-sm text-muted-foreground">Next</span>
+              )}
+            </nav>
+          ) : null}
         </section>
         <aside className="no-print rounded-2xl border border-border bg-card p-4">
           <h2 className="font-serif text-2xl">Kitchen table</h2>

@@ -104,10 +104,9 @@ function searchPattern(search: string | undefined): string | null {
   return `%${cleaned}%`;
 }
 
-export async function listRecipes(
-  db: AppDatabase,
-  options: { familyId: string; search?: string; authorId?: string; category?: string },
-): Promise<RecipeSummary[]> {
+type RecipeListOptions = { familyId: string; search?: string; authorId?: string; category?: string };
+
+function recipeListFilters(options: RecipeListOptions) {
   const pattern = searchPattern(options.search);
   const category = options.category?.trim().toLowerCase() ?? "";
   const filters = [eq(recipes.familyId, options.familyId)];
@@ -122,7 +121,21 @@ export async function listRecipes(
         and lower(categories.name) = ${category}
     )`);
   }
+  return and(...filters);
+}
 
+export async function countRecipes(db: AppDatabase, options: RecipeListOptions): Promise<number> {
+  const rows = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(recipes)
+    .where(recipeListFilters(options));
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function listRecipes(
+  db: AppDatabase,
+  options: RecipeListOptions & { limit?: number; offset?: number },
+): Promise<RecipeSummary[]> {
   const rows = await db
     .select({
       id: recipes.id,
@@ -139,9 +152,10 @@ export async function listRecipes(
     })
     .from(recipes)
     .innerJoin(users, eq(users.id, recipes.authorId))
-    .where(and(...filters))
+    .where(recipeListFilters(options))
     .orderBy(desc(recipes.createdAt))
-    .limit(100);
+    .limit(options.limit ?? 100)
+    .offset(options.offset ?? 0);
 
   const namesByRecipe = await categoriesForRecipes(db, rows.map((row) => row.id));
 

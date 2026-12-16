@@ -31,7 +31,7 @@ export function toRecipeForm(recipe: {
     title: recipe.title,
     serves: recipe.serves ?? "",
     cookingTime: recipe.cookingTime ?? "",
-    preheat: recipe.preheat?.match(/\d{1,3}/)?.[0] ?? "",
+    preheat: recipe.preheat?.replace(/°F$/, "") ?? "",
     categories: recipe.categories,
     ingredients: recipe.ingredients.map((item) => ({
       amount: item.amount,

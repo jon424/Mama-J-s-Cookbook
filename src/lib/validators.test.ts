@@ -86,8 +86,16 @@ describe("validators", () => {
       expect(parsed.data.steps[0]?.body).toBe("Heat the oven.\nBake until the top is gold.");
     }
 
-    const rejected = parseRecipeForm(recipeForm({ preheat: "hot" }));
-    expect(rejected.ok).toBe(false);
+    const broil = parseRecipeForm(recipeForm({ preheat: "broil" }));
+    expect(broil.ok).toBe(true);
+    if (broil.ok) expect(broil.data.preheat).toBe("broil");
+
+    const tooCold = parseRecipeForm(recipeForm({ preheat: "50" }));
+    expect(tooCold.ok).toBe(false);
+    if (!tooCold.ok) {
+      expect(tooCold.values?.preheat).toBe("50");
+      expect(tooCold.values?.title).toBeTruthy();
+    }
   });
 
   it("accepts serves as a word", () => {

@@ -107,7 +107,7 @@ export default async function RecipePage({
         {recipe.preheat ? (
           <div>
             <dt className="text-muted-foreground">Preheat oven to</dt>
-            <dd className="font-semibold">{/°F$/.test(recipe.preheat) ? recipe.preheat : `${recipe.preheat.match(/\d{1,3}/)?.[0] ?? recipe.preheat}°F`}</dd>
+            <dd className="font-semibold">{recipe.preheat}</dd>
           </div>
         ) : null}
       </dl>

@@ -86,17 +86,33 @@ export function RecipeForm({
   submitLabel,
   currentImageUrl,
 }: {
-  action: (state: ActionState, formData: FormData) => Promise<ActionState>;
+  action: (state: ActionState, formData: FormData) => Promise<ActionState & { values?: RecipeFormValues }>;
   initial?: RecipeFormValues;
   categories: string[];
   submitLabel: string;
   currentImageUrl?: string | null;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialActionState);
+  const [state, formAction, pending] = useActionState<ActionState & { values?: RecipeFormValues }, FormData>(
+    action,
+    initialActionState,
+  );
   const [rows, setRows] = useState(() => withKeys(initial));
   const [selected, setSelected] = useState<string[]>(initial.categories);
   const [added, setAdded] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState("");
+  const [preheat, setPreheat] = useState(initial.preheat);
+  const [draft, setDraft] = useState<RecipeFormValues | null>(null);
+  const [revision, setRevision] = useState(0);
+  if (state.values && state.values !== draft) {
+    setDraft(state.values);
+    setRevision((current) => current + 1);
+    setRows(withKeys(state.values));
+    setSelected(state.values.categories);
+    setPreheat(state.values.preheat);
+    setNewCategory("");
+  }
+  const entered = draft ?? initial;
+  const showDegrees = preheat.trim() === "" || /^\d/.test(preheat.trim());
 
   const known = new Set(categories.map((name) => name.toLowerCase()));
   const chips = [
@@ -144,7 +160,7 @@ export function RecipeForm({
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
         <div className="space-y-2">
           <Label htmlFor="title">Recipe name</Label>
-          <Input id="title" name="title" defaultValue={initial.title} required placeholder="Sunday gravy" />
+          <Input key={`${revision}-title`} id="title" name="title" defaultValue={entered.title} required placeholder="Sunday gravy" />
         </div>
         <div className="space-y-2">
           <Label>Categories</Label>
@@ -184,11 +200,17 @@ export function RecipeForm({
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="serves">Serves</Label>
-            <Input id="serves" name="serves" defaultValue={initial.serves} placeholder="8 or group" />
+            <Input key={`${revision}-serves`} id="serves" name="serves" defaultValue={entered.serves} placeholder="8 or group" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="cookingTime">Cooking time</Label>
-            <Input id="cookingTime" name="cookingTime" defaultValue={initial.cookingTime} placeholder="45 min" />
+            <Input
+              key={`${revision}-cookingTime`}
+              id="cookingTime"
+              name="cookingTime"
+              defaultValue={entered.cookingTime}
+              placeholder="45 min"
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="preheat">Preheat oven to</Label>
@@ -196,12 +218,14 @@ export function RecipeForm({
               <Input
                 id="preheat"
                 name="preheat"
-                inputMode="numeric"
-                defaultValue={initial.preheat}
-                placeholder="375"
-                className="pr-12"
+                value={preheat}
+                onChange={(event) => setPreheat(event.target.value)}
+                placeholder="375 or broil"
+                className={showDegrees ? "pr-12" : undefined}
               />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">°F</span>
+              {showDegrees ? (
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">°F</span>
+              ) : null}
             </div>
           </div>
         </div>
@@ -289,24 +313,9 @@ export function RecipeForm({
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-end justify-between">
-          <div>
-            <h2 className="font-serif text-3xl">Method</h2>
-            <p className="text-sm text-muted-foreground">Press Enter to start a new line.</p>
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              setRows((current) => ({
-                ...current,
-                steps: [...current.steps, { key: crypto.randomUUID(), body: "" }],
-              }))
-            }
-          >
-            Add step
-          </Button>
+        <div>
+          <h2 className="font-serif text-3xl">Method</h2>
+          <p className="text-sm text-muted-foreground">Press Enter to start a new line.</p>
         </div>
         <ol className="space-y-3">
           {rows.steps.map((row, index) => (
@@ -329,6 +338,19 @@ export function RecipeForm({
             </li>
           ))}
         </ol>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            setRows((current) => ({
+              ...current,
+              steps: [...current.steps, { key: crypto.randomUUID(), body: "" }],
+            }))
+          }
+        >
+          Add step
+        </Button>
       </section>
 
       <Button type="submit" size="lg" disabled={pending}>

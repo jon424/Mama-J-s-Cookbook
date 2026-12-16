@@ -6,6 +6,7 @@ import { collaborators } from "@/db/schema";
 import { AuthzError, DomainError, NotFoundError } from "@/lib/errors";
 import type { RecipeInput } from "@/lib/validators";
 import {
+  countRecipes,
   createRecipe,
   deleteRecipe,
   getRecipe,
@@ -169,6 +170,18 @@ describe("recipe access", () => {
 
     const filtered = await listRecipes(db, { familyId: mom.familyId, category: "sunday supper" });
     expect(filtered.map((item) => item.title)).toContain("Chili night");
+  });
+
+  it("returns one page of recipes at a time", async () => {
+    await createRecipe(db, mom.id, sample("Page one stew"), null);
+    await createRecipe(db, mom.id, sample("Page two stew"), null);
+    const total = await countRecipes(db, { familyId: mom.familyId, search: "stew" });
+    const first = await listRecipes(db, { familyId: mom.familyId, search: "stew", limit: 1, offset: 0 });
+    const second = await listRecipes(db, { familyId: mom.familyId, search: "stew", limit: 1, offset: 1 });
+    expect(total).toBe(2);
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(first[0]?.id).not.toBe(second[0]?.id);
   });
 
   it("rejects a duplicate email", async () => {

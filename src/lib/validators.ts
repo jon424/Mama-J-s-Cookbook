@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RecipeFormValues } from "@/lib/recipe-form";
 
 export const emailSchema = z
   .string()
@@ -88,12 +89,12 @@ const preheatSchema = z
     const match = trimmed.match(/^(\d{1,3})(?:\s*°?\s*[Ff])?$/);
     return match ? `${Number(match[1])}°F` : trimmed;
   })
-  .refine((value) => value === null || /^\d{1,3}°F$/.test(value), {
-    message: "Enter the oven temperature as a number.",
+  .refine((value) => value === null || value.length <= 40, {
+    message: "Keep the oven note under 40 characters.",
   })
   .refine(
     (value) => {
-      if (value === null) return true;
+      if (value === null || !/^\d{1,3}°F$/.test(value)) return true;
       const degrees = Number(value.replace("°F", ""));
       return degrees >= 100 && degrees <= 600;
     },
@@ -119,7 +120,9 @@ export type RecipeInput = z.output<typeof recipeSchema>;
 export type RegisterInput = z.output<typeof registerSchema>;
 export type ProfileInput = z.output<typeof profileSchema>;
 
-export type ParseResult<T> = { ok: true; data: T } | { ok: false; error: string; fieldErrors: Record<string, string[]> };
+export type ParseResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string; fieldErrors: Record<string, string[]>; values?: RecipeFormValues };
 
 function readString(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -136,41 +139,56 @@ function mergeFieldErrors(target: Record<string, string[]>, extra: Record<string
   }
 }
 
-export function parseRecipeForm(formData: FormData): ParseResult<RecipeInput> {
-  const fieldErrors: Record<string, string[]> = {};
+export function recipeValuesFromForm(formData: FormData): RecipeFormValues {
   const names = readStrings(formData, "ingredientName");
   const amounts = readStrings(formData, "ingredientAmount");
   const units = readStrings(formData, "ingredientUnit");
   const notes = readStrings(formData, "ingredientNote");
-  const ingredients = names
-    .map((name, index) => ({
-      amount: amounts[index] ?? "",
-      unit: units[index] ?? "",
-      name,
-      note: notes[index] ?? "",
-    }))
-    .filter((row) => row.amount.trim() || row.unit.trim() || row.name.trim() || row.note.trim());
+  const count = Math.max(names.length, amounts.length, units.length, notes.length, 1);
+  const ingredients = Array.from({ length: count }, (_, index) => ({
+    amount: amounts[index] ?? "",
+    unit: units[index] ?? "",
+    name: names[index] ?? "",
+    note: notes[index] ?? "",
+  }));
+  const bodies = readStrings(formData, "stepBody");
+  const steps = (bodies.length > 0 ? bodies : [""]).map((body) => ({ body }));
 
-  const steps = readStrings(formData, "stepBody")
-    .map((body) => ({ body }))
-    .filter((step) => step.body.trim());
-
-  const categoryNames: string[] = [];
+  const categories: string[] = [];
   const seenCategories = new Set<string>();
   for (const value of [...readStrings(formData, "category"), readString(formData, "newCategory")]) {
     const name = value.trim();
     const key = name.toLowerCase();
     if (!name || seenCategories.has(key)) continue;
     seenCategories.add(key);
-    categoryNames.push(name);
+    categories.push(name);
   }
 
-  const draft = {
+  return {
     title: readString(formData, "title"),
     serves: readString(formData, "serves"),
     cookingTime: readString(formData, "cookingTime"),
     preheat: readString(formData, "preheat"),
-    categories: categoryNames,
+    categories,
+    ingredients,
+    steps,
+  };
+}
+
+export function parseRecipeForm(formData: FormData): ParseResult<RecipeInput> {
+  const fieldErrors: Record<string, string[]> = {};
+  const entered = recipeValuesFromForm(formData);
+  const ingredients = entered.ingredients.filter(
+    (row) => row.amount.trim() || row.unit.trim() || row.name.trim() || row.note.trim(),
+  );
+  const steps = entered.steps.filter((step) => step.body.trim());
+
+  const draft = {
+    title: entered.title,
+    serves: entered.serves,
+    cookingTime: entered.cookingTime,
+    preheat: entered.preheat,
+    categories: entered.categories,
     ingredients,
     steps,
   };
@@ -186,7 +204,7 @@ export function parseRecipeForm(formData: FormData): ParseResult<RecipeInput> {
   }
 
   if (!parsed.success || Object.keys(fieldErrors).length > 0) {
-    return { ok: false, error: "Check the recipe and try again.", fieldErrors };
+    return { ok: false, error: "Check the recipe and try again.", fieldErrors, values: entered };
   }
 
   return { ok: true, data: parsed.data };
